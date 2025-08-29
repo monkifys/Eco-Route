@@ -89,6 +89,25 @@ function simpleHash(str: string): number {
     return Math.abs(hash);
 }
 
+const landmarkTypes = ["Bridge", "Flyover", "Bypass", "Expressway", "Highway", "Main Rd", "Connector"];
+const areaSuffixes = ["Nagar", "Pally", "Ganj", "Abad", "Pur"];
+
+function generateRouteName(start: string, end: string, seed: number): string {
+    const startWord = start.split(" ")[0];
+    const endWord = end.split(" ")[0];
+    const type = landmarkTypes[seed % landmarkTypes.length];
+    
+    const randomChoice = seed % 4;
+
+    switch(randomChoice) {
+        case 0: return `via ${startWord} ${areaSuffixes[(seed + 1) % areaSuffixes.length]}`;
+        case 1: return `${endWord} ${type}`;
+        case 2: return `${startWord}-${endWord} Link Road`;
+        default: return `Scenic ${type} to ${endWord}`;
+    }
+}
+
+
 export async function findGreenerRoutes(
   values: z.infer<typeof formSchema>
 ): Promise<RouteResult> {
@@ -106,7 +125,6 @@ export async function findGreenerRoutes(
   const seed = simpleHash(`${start}-${end}`);
   const baseDistance = 10 + (seed % 15); // Base distance between 10km and 25km
 
-  const routeNames = ["Expressway", "City Center", "Scenic Bypass", "Arterial Road", "Highway"];
   const mockRoutesData = Array.from({ length: 3 }, (_, i) => {
     const routeSeed = simpleHash(`${start}-${end}-${i}`);
     const distance = baseDistance + (routeSeed % 10) - 5; // Vary distance by +/- 5km
@@ -116,7 +134,7 @@ export async function findGreenerRoutes(
     
     return { 
       routeId: `route-${i + 1}`, 
-      name: `${routeNames[routeSeed % routeNames.length]} Route`,
+      name: generateRouteName(start, end, routeSeed),
       distance: Math.max(5, Math.round(distance)), // Ensure min distance
       durationFree: Math.round(durationFree), 
       durationTraffic: Math.round(durationTraffic),

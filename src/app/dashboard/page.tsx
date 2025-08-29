@@ -96,16 +96,16 @@ export default function DashboardPage() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={handleLogout}>
-                <LogOut />
-                <span>Logout</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
       </SidebarContent>
-      <div className="p-2">
-         <ThemeToggle />
+       <div className="p-2 mt-auto flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+                <ThemeToggle />
+                 <Button variant="ghost" onClick={handleLogout} className="w-full justify-start gap-2">
+                    <LogOut className="h-5 w-5" />
+                    <span>Logout</span>
+                 </Button>
+            </div>
       </div>
     </Sidebar>
     <SidebarInset>
