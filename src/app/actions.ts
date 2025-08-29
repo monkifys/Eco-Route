@@ -7,7 +7,7 @@ import {
 } from '@/ai/flows/suggest-greener-route';
 import { z } from 'zod';
 import { Client, TravelMode } from "@googlemaps/google-maps-services-js";
-import { getSecret } from 'genkit';
+import { getSecret } from '@genkit-ai/googleai';
 
 
 const formSchema = z.object({
