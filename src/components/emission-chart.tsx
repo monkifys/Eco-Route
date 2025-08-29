@@ -1,6 +1,6 @@
 "use client"
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Cell } from "recharts"
 import {
   ChartConfig,
   ChartContainer,
@@ -42,10 +42,10 @@ const chartConfig = {
 
 export function EmissionChart({ breakdown }: EmissionChartProps) {
   const chartData = [
-    { vehicle: 'twoWheelers', emissions: (breakdown.twoWheelers / 1000).toFixed(2) },
-    { vehicle: 'fourWheelers', emissions: (breakdown.fourWheelers / 1000).toFixed(2) },
-    { vehicle: 'buses', emissions: (breakdown.buses / 1000).toFixed(2) },
-    { vehicle: 'trucks', emissions: (breakdown.trucks / 1000).toFixed(2) },
+    { vehicle: 'twoWheelers', emissions: (breakdown.twoWheelers / 1000).toFixed(2), fill: "var(--color-twoWheelers)" },
+    { vehicle: 'fourWheelers', emissions: (breakdown.fourWheelers / 1000).toFixed(2), fill: "var(--color-fourWheelers)" },
+    { vehicle: 'buses', emissions: (breakdown.buses / 1000).toFixed(2), fill: "var(--color-buses)" },
+    { vehicle: 'trucks', emissions: (breakdown.trucks / 1000).toFixed(2), fill: "var(--color-trucks)" },
   ]
 
   return (
@@ -77,10 +77,10 @@ export function EmissionChart({ breakdown }: EmissionChartProps) {
           cursor={false}
           content={<ChartTooltipContent indicator="dot" />}
         />
-        <Bar dataKey="emissions" fill="var(--color-emissions)" radius={4}>
-          {chartData.map((entry) => (
-             <div key={entry.vehicle} style={{ backgroundColor: chartConfig[entry.vehicle as keyof typeof chartConfig]?.color }} />
-          ))}
+        <Bar dataKey="emissions" radius={4}>
+            {chartData.map((entry) => (
+                <Cell key={entry.vehicle} fill={entry.fill} />
+            ))}
         </Bar>
       </BarChart>
     </ChartContainer>
