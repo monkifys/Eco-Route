@@ -15,12 +15,21 @@ export interface VehicleCounts {
   trucks: number;
 }
 
+export interface EmissionBreakdown {
+  twoWheelers: number;
+  fourWheelers: number;
+  buses: number;
+  trucks: number;
+  total: number;
+}
+
 export interface Route {
   routeId: string;
   name: string;
   distance: number;
   vehicleCounts: VehicleCounts;
   co2Emissions: number;
+  emissionBreakdown: EmissionBreakdown;
 }
 
 export interface RouteResult {
@@ -45,22 +54,27 @@ const VEHICLE_MIX = {
 
 const BASE_FLOW = 3000; // vehicles per hour for urban arterial
 
-function calculateEmissions(distance: number, vehicles: VehicleCounts): number {
-  // The emissions are now calculated per hour and then scaled for the day, similar to the prototype.
-  const twoWheelerEmissions = vehicles.twoWheelers * distance * EMISSION_FACTORS.twoWheelers;
-  const fourWheelerEmissions = vehicles.fourWheelers * distance * EMISSION_FACTORS.fourWheelers;
-  const busEmissions = vehicles.buses * distance * EMISSION_FACTORS.buses;
-  const truckEmissions = vehicles.trucks * distance * EMISSION_FACTORS.trucks;
-
-  const totalPerHour = twoWheelerEmissions + fourWheelerEmissions + busEmissions + truckEmissions;
-  
+function calculateEmissions(distance: number, vehicles: VehicleCounts): EmissionBreakdown {
   const PEAK_HOURS = 4;
   const OFFPEAK_HOURS = 20;
   const OFFPEAK_MULTIPLIER = 0.5;
 
-  const totalDay = (PEAK_HOURS * totalPerHour) + (OFFPEAK_HOURS * OFFPEAK_MULTIPLIER * totalPerHour);
-  
-  return totalDay;
+  const dailyMultiplier = PEAK_HOURS + OFFPEAK_HOURS * OFFPEAK_MULTIPLIER;
+
+  const twoWheelerEmissions = vehicles.twoWheelers * distance * EMISSION_FACTORS.twoWheelers * dailyMultiplier;
+  const fourWheelerEmissions = vehicles.fourWheelers * distance * EMISSION_FACTORS.fourWheelers * dailyMultiplier;
+  const busEmissions = vehicles.buses * distance * EMISSION_FACTORS.buses * dailyMultiplier;
+  const truckEmissions = vehicles.trucks * distance * EMISSION_FACTORS.trucks * dailyMultiplier;
+
+  const total = twoWheelerEmissions + fourWheelerEmissions + busEmissions + truckEmissions;
+
+  return {
+    twoWheelers: Math.round(twoWheelerEmissions),
+    fourWheelers: Math.round(fourWheelerEmissions),
+    buses: Math.round(busEmissions),
+    trucks: Math.round(truckEmissions),
+    total: Math.round(total),
+  };
 }
 
 
@@ -96,12 +110,13 @@ export async function findGreenerRoutes(
       trucks: Math.round(vehicleFlowHr * VEHICLE_MIX.trucks),
     };
     
-    const co2Emissions = calculateEmissions(route.distance, vehicleCounts);
+    const emissionBreakdown = calculateEmissions(route.distance, vehicleCounts);
 
     return {
       ...route,
       vehicleCounts,
-      co2Emissions: Math.round(co2Emissions),
+      co2Emissions: emissionBreakdown.total,
+      emissionBreakdown,
     };
   });
 

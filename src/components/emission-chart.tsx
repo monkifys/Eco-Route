@@ -1,0 +1,88 @@
+"use client"
+
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart"
+import type { EmissionBreakdown } from "@/app/actions"
+import { Bike, Bus, Car, Truck } from "lucide-react"
+
+interface EmissionChartProps {
+  breakdown: EmissionBreakdown
+}
+
+const chartConfig = {
+  emissions: {
+    label: "CO₂ (kg)",
+  },
+  twoWheelers: {
+    label: "2-Wheelers",
+    color: "hsl(var(--chart-1))",
+    icon: Bike,
+  },
+  fourWheelers: {
+    label: "Cars",
+    color: "hsl(var(--chart-2))",
+    icon: Car,
+  },
+  buses: {
+    label: "Buses",
+    color: "hsl(var(--chart-3))",
+    icon: Bus,
+  },
+  trucks: {
+    label: "Trucks",
+    color: "hsl(var(--chart-4))",
+    icon: Truck,
+  },
+} satisfies ChartConfig
+
+export function EmissionChart({ breakdown }: EmissionChartProps) {
+  const chartData = [
+    { vehicle: 'twoWheelers', emissions: (breakdown.twoWheelers / 1000).toFixed(2) },
+    { vehicle: 'fourWheelers', emissions: (breakdown.fourWheelers / 1000).toFixed(2) },
+    { vehicle: 'buses', emissions: (breakdown.buses / 1000).toFixed(2) },
+    { vehicle: 'trucks', emissions: (breakdown.trucks / 1000).toFixed(2) },
+  ]
+
+  return (
+    <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+      <BarChart
+        accessibilityLayer
+        data={chartData}
+        margin={{
+          top: 20,
+        }}
+      >
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="vehicle"
+          tickLine={false}
+          tickMargin={10}
+          axisLine={false}
+          tickFormatter={(value) => chartConfig[value as keyof typeof chartConfig]?.label}
+        />
+        <YAxis
+          label={{
+            value: "CO₂ Emissions (kg)",
+            angle: -90,
+            position: 'insideLeft',
+            style: { textAnchor: 'middle' },
+          }}
+        />
+        <ChartTooltip
+          cursor={false}
+          content={<ChartTooltipContent indicator="dot" />}
+        />
+        <Bar dataKey="emissions" fill="var(--color-emissions)" radius={4}>
+          {chartData.map((entry) => (
+             <div key={entry.vehicle} style={{ backgroundColor: chartConfig[entry.vehicle as keyof typeof chartConfig]?.color }} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ChartContainer>
+  )
+}

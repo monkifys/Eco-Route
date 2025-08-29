@@ -1,10 +1,11 @@
-import type { RouteResult } from '@/app/actions';
+import type { Route, RouteResult } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Leaf, Bike, Car, Bus, Truck, WandSparkles, Route as RouteIcon, Cloud } from 'lucide-react';
 import type { Icon as LucideIcon } from 'lucide-react';
+import { EmissionChart } from './emission-chart';
 
 interface RouteResultsDisplayProps {
   results: RouteResult;
@@ -30,6 +31,7 @@ function VehicleCount({ type, count }: { type: keyof typeof vehicleInfo; count: 
 
 export function RouteResultsDisplay({ results }: RouteResultsDisplayProps) {
   const { routes, suggestion } = results;
+  const recommendedRoute = routes.find(r => r.routeId === suggestion.recommendedRouteId);
 
   return (
     <div className="space-y-8">
@@ -40,6 +42,17 @@ export function RouteResultsDisplay({ results }: RouteResultsDisplayProps) {
           {suggestion.reasoning}
         </AlertDescription>
       </Alert>
+
+      {recommendedRoute && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Emission Breakdown for Recommended Route</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EmissionChart breakdown={recommendedRoute.emissionBreakdown} />
+          </CardContent>
+        </Card>
+      )}
 
       <div className="space-y-6">
         {routes.map((route) => {
