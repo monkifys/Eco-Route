@@ -87,8 +87,6 @@ function calculateEmissions(distance: number, vehicles: VehicleCounts): Emission
   };
 }
 
-const mapsClient = new Client({});
-
 function getMockRoutes(start: string, end: string): Route[] {
     const mockRoutesData = [
         { name: `Via Main Street`, distance: 10 + Math.random() * 5, durationTrafficSec: 900 + Math.random() * 600 },
@@ -145,6 +143,8 @@ export async function findGreenerRoutes(
   }
 
   const { start, end } = validatedFields.data;
+  
+  const mapsClient = new Client({});
 
   let routesWithEmissions: Route[];
   let usingMockData = false;
