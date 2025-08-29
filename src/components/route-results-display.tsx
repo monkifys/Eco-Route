@@ -1,11 +1,12 @@
 import type { Route, RouteResult } from '@/app/actions';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Leaf, Bike, Car, Bus, Truck, WandSparkles, Route as RouteIcon, Cloud } from 'lucide-react';
+import { Leaf, Bike, Car, Bus, Truck, WandSparkles, Route as RouteIcon, Cloud, Map } from 'lucide-react';
 import type { Icon as LucideIcon } from 'lucide-react';
 import { EmissionChart } from './emission-chart';
+import { Button } from './ui/button';
 
 interface RouteResultsDisplayProps {
   results: RouteResult;
@@ -35,18 +36,19 @@ export function RouteResultsDisplay({ results }: RouteResultsDisplayProps) {
 
   return (
     <div className="space-y-8">
-      <Alert className="border-accent bg-accent/10 shadow-md">
-        <WandSparkles className="h-4 w-4 !text-accent" />
-        <AlertTitle className="text-accent font-headline">AI Recommendation</AlertTitle>
-        <AlertDescription className="text-accent-foreground/80">
+      <Alert className="border-primary/50 bg-primary/10 shadow-md">
+        <WandSparkles className="h-4 w-4 !text-primary" />
+        <AlertTitle className="text-primary font-headline">AI Recommendation</AlertTitle>
+        <AlertDescription className="text-primary/90">
           {suggestion.reasoning}
         </AlertDescription>
       </Alert>
 
       {recommendedRoute && (
-        <Card>
+        <Card className="shadow-lg border-primary/20">
           <CardHeader>
             <CardTitle>Emission Breakdown for Recommended Route</CardTitle>
+            <CardDescription>This chart shows the CO₂ contribution of each vehicle type for the suggested greenest route.</CardDescription>
           </CardHeader>
           <CardContent>
             <EmissionChart breakdown={recommendedRoute.emissionBreakdown} />
@@ -55,14 +57,15 @@ export function RouteResultsDisplay({ results }: RouteResultsDisplayProps) {
       )}
 
       <div className="space-y-6">
+        <h2 className="text-2xl font-bold text-center font-headline">All Route Options</h2>
         {routes.map((route) => {
           const isRecommended = route.routeId === suggestion.recommendedRouteId;
           return (
-            <Card key={route.routeId} className={`transition-all shadow-lg ${isRecommended ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}`}>
-              <CardHeader className="flex-row items-start justify-between space-y-0 pb-4">
+            <Card key={route.routeId} className={`transition-all shadow-lg ${isRecommended ? 'border-primary ring-2 ring-primary' : 'border-border'}`}>
+              <CardHeader className="flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                   <CardTitle className="text-xl font-headline">{route.name}</CardTitle>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <RouteIcon className="h-4 w-4" />
                       <span>{route.distance} km</span>
@@ -75,23 +78,31 @@ export function RouteResultsDisplay({ results }: RouteResultsDisplayProps) {
                     </div>
                   </div>
                 </div>
-                {isRecommended && (
+                 {isRecommended && (
                   <Badge variant="default" className="bg-primary hover:bg-primary/90 whitespace-nowrap">
                     <Leaf className="mr-2 h-4 w-4" />
-                    Greener Route
+                    Recommended Route
                   </Badge>
                 )}
               </CardHeader>
               <CardContent>
                 <Separator className="mb-4" />
-                <div className="space-y-3">
-                  <p className="text-sm font-medium text-foreground">Estimated Vehicle Traffic</p>
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                    <VehicleCount type="twoWheelers" count={route.vehicleCounts.twoWheelers} />
-                    <VehicleCount type="fourWheelers" count={route.vehicleCounts.fourWheelers} />
-                    <VehicleCount type="buses" count={route.vehicleCounts.buses} />
-                    <VehicleCount type="trucks" count={route.vehicleCounts.trucks} />
+                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium text-foreground">Estimated Daily Vehicle Traffic</p>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                      <VehicleCount type="twoWheelers" count={route.vehicleCounts.twoWheelers} />
+                      <VehicleCount type="fourWheelers" count={route.vehicleCounts.fourWheelers} />
+                      <VehicleCount type="buses" count={route.vehicleCounts.buses} />
+                      <VehicleCount type="trucks" count={route.vehicleCounts.trucks} />
+                    </div>
                   </div>
+                   <Button asChild variant="outline" className="mt-4 md:mt-0">
+                      <a href={route.googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                        <Map className="mr-2 h-4 w-4" />
+                        View on Map
+                      </a>
+                    </Button>
                 </div>
               </CardContent>
             </Card>

@@ -30,6 +30,7 @@ export interface Route {
   vehicleCounts: VehicleCounts;
   co2Emissions: number;
   emissionBreakdown: EmissionBreakdown;
+  googleMapsUrl: string;
 }
 
 export interface RouteResult {
@@ -77,6 +78,16 @@ function calculateEmissions(distance: number, vehicles: VehicleCounts): Emission
   };
 }
 
+// Simple hash function to create a pseudo-random number from a string
+function simpleHash(str: string): number {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = (hash << 5) - hash + char;
+        hash |= 0; // Convert to 32bit integer
+    }
+    return Math.abs(hash);
+}
 
 export async function findGreenerRoutes(
   values: z.infer<typeof formSchema>
@@ -91,12 +102,28 @@ export async function findGreenerRoutes(
 
   const { start, end } = validatedFields.data;
 
-  // Using routes inspired by the Java prototype
-  const mockRoutesData = [
-    { routeId: 'route-1', name: `Expressway Route`, distance: 15, durationFree: 20, durationTraffic: 35 },
-    { routeId: 'route-2', name: `City Center Route`, distance: 10, durationFree: 25, durationTraffic: 45 },
-    { routeId: 'route-3', name: `Scenic Bypass`, distance: 22, durationFree: 28, durationTraffic: 40 },
-  ];
+  // Generate dynamic but deterministic routes based on start/end locations
+  const seed = simpleHash(`${start}-${end}`);
+  const baseDistance = 10 + (seed % 15); // Base distance between 10km and 25km
+
+  const routeNames = ["Expressway", "City Center", "Scenic Bypass", "Arterial Road", "Highway"];
+  const mockRoutesData = Array.from({ length: 3 }, (_, i) => {
+    const routeSeed = simpleHash(`${start}-${end}-${i}`);
+    const distance = baseDistance + (routeSeed % 10) - 5; // Vary distance by +/- 5km
+    const durationFree = distance * 2; // ~30km/h free flow
+    const trafficMultiplier = 1.2 + ((routeSeed % 10) / 10); // 1.2x to 2.2x traffic duration
+    const durationTraffic = durationFree * trafficMultiplier;
+    
+    return { 
+      routeId: `route-${i + 1}`, 
+      name: `${routeNames[routeSeed % routeNames.length]} Route`,
+      distance: Math.max(5, Math.round(distance)), // Ensure min distance
+      durationFree: Math.round(durationFree), 
+      durationTraffic: Math.round(durationTraffic),
+      googleMapsUrl: `https://www.google.com/maps/dir/${encodeURIComponent(start)}/${encodeURIComponent(end)}`
+    };
+  });
+
 
   const routesWithEmissions = mockRoutesData.map(route => {
     const congestionRatio = route.durationTraffic / route.durationFree;

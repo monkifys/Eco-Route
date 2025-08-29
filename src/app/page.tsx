@@ -4,8 +4,27 @@ import { useState } from 'react';
 import { findGreenerRoutes, type RouteResult } from '@/app/actions';
 import { RouteFinderForm } from '@/components/route-finder-form';
 import { RouteResultsDisplay } from '@/components/route-results-display';
-import { Leaf, LoaderCircle } from 'lucide-react';
+import { LoaderCircle, Moon, Sun } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar';
+import { useTheme } from 'next-themes';
+import { Button } from '@/components/ui/button';
+
+function ThemeToggle() {
+  const { setTheme, theme } = useTheme()
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+    >
+      <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+      <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+      <span className="sr-only">Toggle theme</span>
+    </Button>
+  )
+}
 
 export default function Home() {
   const [loading, setLoading] = useState(false);
@@ -31,37 +50,52 @@ export default function Home() {
   };
 
   return (
-    <main className="container mx-auto px-4 py-8 md:py-16">
-      <div className="mx-auto max-w-3xl text-center">
-        <div className="mb-8 flex items-center justify-center gap-3">
-          <Leaf className="h-10 w-10 text-primary" />
-          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl font-headline">
-            EcoRoute Navigator
-          </h1>
-        </div>
-        <p className="mb-10 text-lg text-muted-foreground">
-          Find the most eco-friendly route for your journey. Enter your start and end locations to see estimated CO₂ emissions and get a greener route recommendation from our AI.
-        </p>
+    <SidebarProvider>
+    <Sidebar>
+      <SidebarHeader>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground font-headline">
+          EcoRoute
+        </h1>
+      </SidebarHeader>
+      <SidebarContent>
+        {/* Can add menu items here later */}
+      </SidebarContent>
+      <div className="p-2">
+         <ThemeToggle />
       </div>
-      
-      <div className="mx-auto max-w-2xl">
-        <RouteFinderForm onSubmit={handleSearch} loading={loading} />
-      </div>
+    </Sidebar>
+    <SidebarInset>
+        <main className="container mx-auto px-4 py-8 md:py-16 flex-1">
+            <div className="mx-auto max-w-3xl text-center mb-12">
+              <h1 className="text-4xl font-bold tracking-tight text-primary sm:text-5xl lg:text-6xl font-headline">
+                Find Your Greenest Path
+              </h1>
+              <p className="mt-6 text-lg text-muted-foreground">
+                Enter your journey details to get AI-powered recommendations for the most eco-friendly route, minimizing your carbon footprint.
+              </p>
+            </div>
+            
+            <div className="mx-auto max-w-2xl">
+              <RouteFinderForm onSubmit={handleSearch} loading={loading} />
+            </div>
 
-      {loading && (
-        <div className="mt-16 flex flex-col items-center justify-center gap-4 text-center">
-          <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
-          <p className="text-lg font-medium text-muted-foreground">
-            Analyzing routes and calculating emissions...
-          </p>
-        </div>
-      )}
+            {loading && (
+              <div className="mt-16 flex flex-col items-center justify-center gap-4 text-center">
+                <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+                <p className="text-lg font-medium text-muted-foreground">
+                  Analyzing routes and calculating emissions...
+                </p>
+                <p className="text-sm text-muted-foreground/80">Our AI is finding the best path for you and the planet.</p>
+              </div>
+            )}
 
-      {results && (
-        <div className="mt-12">
-          <RouteResultsDisplay results={results} />
-        </div>
-      )}
-    </main>
+            {results && (
+              <div className="mt-12">
+                <RouteResultsDisplay results={results} />
+              </div>
+            )}
+      </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
