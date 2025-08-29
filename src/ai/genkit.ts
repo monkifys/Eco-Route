@@ -1,3 +1,4 @@
+'use server';
 import {genkit, getSecret} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 import {nextBeta} from '@genkit-ai/next/beta';
@@ -11,6 +12,6 @@ export const ai = genkit({
       },
     }),
   ],
-  model: 'googleai/gemini-2.5-flash',
+  model: 'googleai/gemini-pro',
   enableTracingAndMetrics: true,
 });
