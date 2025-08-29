@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { findGreenerRoutes, type RouteResult } from '@/app/actions';
 import { RouteFinderForm } from '@/components/route-finder-form';
 import { RouteResultsDisplay } from '@/components/route-results-display';
-import { LoaderCircle, Moon, Sun } from 'lucide-react';
+import { LoaderCircle, Moon, Sun, LogIn, UserPlus, User, LogOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 function ThemeToggle() {
   const { setTheme, theme } = useTheme()
@@ -29,6 +30,7 @@ function ThemeToggle() {
 export default function Home() {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<RouteResult | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false); // Mock auth state
   const { toast } = useToast();
 
   const handleSearch = async (values: { start: string; end: string }) => {
@@ -58,7 +60,45 @@ export default function Home() {
         </h1>
       </SidebarHeader>
       <SidebarContent>
-        {/* Can add menu items here later */}
+        <SidebarMenu>
+            {isLoggedIn ? (
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link href="/profile">
+                      <User />
+                      <span>Profile</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={() => setIsLoggedIn(false)}>
+                    <LogOut />
+                    <span>Logout</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
+            ) : (
+              <>
+                <SidebarMenuItem>
+                   <SidebarMenuButton asChild>
+                    <Link href="/login">
+                      <LogIn />
+                      <span>Login</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link href="/signup">
+                      <UserPlus />
+                      <span>Sign Up</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
+            )}
+          </SidebarMenu>
       </SidebarContent>
       <div className="p-2">
          <ThemeToggle />

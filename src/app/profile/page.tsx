@@ -1,0 +1,92 @@
+'use client';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Edit, User, Mail, Shield } from 'lucide-react';
+
+// This is mock data. In a real application, you'd fetch this from your backend.
+const userData = {
+  name: 'Alex Doe',
+  email: 'alex.doe@example.com',
+  avatarUrl: 'https://picsum.photos/200',
+};
+
+export default function ProfilePage() {
+  return (
+    <div className="container mx-auto max-w-4xl py-16 px-4">
+      <Card className="overflow-hidden shadow-2xl">
+        <CardHeader className="bg-muted/30 p-8">
+          <div className="flex items-center gap-6">
+            <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
+              <AvatarImage src={userData.avatarUrl} alt={userData.name} />
+              <AvatarFallback>{userData.name.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <div>
+              <CardTitle className="text-4xl font-bold font-headline">{userData.name}</CardTitle>
+              <CardDescription className="text-lg">{userData.email}</CardDescription>
+            </div>
+            <Button variant="outline" size="icon" className="ml-auto">
+              <Edit className="h-5 w-5" />
+              <span className="sr-only">Edit Profile</span>
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-8">
+          <div className="grid gap-8">
+            <div>
+              <h3 className="text-xl font-semibold mb-4 font-headline">Account Information</h3>
+              <Separator />
+              <div className="mt-4 space-y-4 text-muted-foreground">
+                <div className="flex items-center gap-3">
+                  <User className="h-5 w-5" />
+                  <span>{userData.name}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Mail className="h-5 w-5" />
+                  <span>{userData.email}</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h3 className="text-xl font-semibold mb-4 font-headline">Security</h3>
+              <Separator />
+              <div className="mt-4 space-y-4">
+                 <Button variant="outline">Change Password</Button>
+                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                    <Shield className="h-5 w-5 text-green-500"/>
+                    <span>Your account is secure.</span>
+                </div>
+              </div>
+            </div>
+             <div>
+              <h3 className="text-xl font-semibold mb-4 font-headline">My Eco-Stats</h3>
+              <Separator />
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-4xl font-bold text-primary">1,204</CardTitle>
+                        <CardDescription>kg CO₂ Saved</CardDescription>
+                    </CardHeader>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="text-4xl font-bold text-primary">82</CardTitle>
+                        <CardDescription>Green Trips</CardDescription>
+                    </CardHeader>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="text-4xl font-bold text-primary">Top 15%</CardTitle>
+                        <CardDescription>Eco-Warrior Rank</CardDescription>
+                    </CardHeader>
+                </Card>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
