@@ -7,8 +7,6 @@ import {
   type SuggestGreenerRouteOutput,
 } from '@/ai/flows/suggest-greener-route';
 import { z } from 'zod';
-import { Client, TravelMode } from "@googlemaps/google-maps-services-js";
-
 
 const formSchema = z.object({
   start: z.string().min(3, 'Start location must be at least 3 characters'),
@@ -144,38 +142,30 @@ export async function findGreenerRoutes(
 
   const { start, end } = validatedFields.data;
   
-  const mapsClient = new Client({});
-
   let routesWithEmissions: Route[];
   let usingMockData = false;
   let usingMockSuggestion = false;
-  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
 
-  if (!googleMapsApiKey) {
-    console.warn("Google Maps API key is not configured. Falling back to mock data.");
-    routesWithEmissions = getMockRoutes(start, end);
-    usingMockData = true;
-  } else {
-    try {
-        const directionsResponse = await mapsClient.directions({
-            params: {
-                origin: start,
-                destination: end,
-                mode: TravelMode.driving,
-                alternatives: true,
-                key: googleMapsApiKey,
-            },
-        });
-
-        if (directionsResponse.data.status !== 'OK') {
-            throw new Error(`Failed to fetch routes from Google Maps: ${directionsResponse.data.error_message || directionsResponse.data.status}`);
-        }
-        routesWithEmissions = generateRoutes(directionsResponse.data.routes, start, end);
-    } catch(e) {
-        console.error("Failed to fetch from Google Maps, falling back to mock data.", e);
-        routesWithEmissions = getMockRoutes(start, end);
-        usingMockData = true;
+  try {
+    const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+    if (!googleMapsApiKey) {
+        throw new Error("Google Maps API key is not configured.");
     }
+    
+    const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(start)}&destination=${encodeURIComponent(end)}&mode=driving&alternatives=true&key=${googleMapsApiKey}`;
+    
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (data.status !== 'OK') {
+        throw new Error(`Failed to fetch routes from Google Maps: ${data.error_message || data.status}`);
+    }
+
+    routesWithEmissions = generateRoutes(data.routes, start, end);
+  } catch(e) {
+      console.error("Failed to fetch from Google Maps, falling back to mock data.", e);
+      routesWithEmissions = getMockRoutes(start, end);
+      usingMockData = true;
   }
 
 
