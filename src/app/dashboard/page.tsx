@@ -6,12 +6,13 @@ import { useRouter } from 'next/navigation';
 import { findGreenerRoutes, type RouteResult } from '@/app/actions';
 import { RouteFinderForm } from '@/components/route-finder-form';
 import { RouteResultsDisplay } from '@/components/route-results-display';
-import { LoaderCircle, Moon, Sun, User, LogOut } from 'lucide-react';
+import { LoaderCircle, Moon, Sun, User, LogOut, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 function ThemeToggle() {
   const { setTheme, theme } = useTheme()
@@ -35,6 +36,8 @@ export default function DashboardPage() {
   const [results, setResults] = useState<RouteResult | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const { toast } = useToast();
+  const [showApiKeyWarning, setShowApiKeyWarning] = useState(false);
+
 
   useEffect(() => {
     // This is a simple mock auth check. In a real app, you'd verify a token.
@@ -54,8 +57,12 @@ export default function DashboardPage() {
   const handleSearch = async (values: { start: string; end: string }) => {
     setLoading(true);
     setResults(null);
+    setShowApiKeyWarning(false);
     try {
       const resultData = await findGreenerRoutes(values);
+      if (resultData.usingMockData) {
+        setShowApiKeyWarning(true);
+      }
       setResults(resultData);
     } catch (error) {
       console.error(error);
@@ -120,6 +127,15 @@ export default function DashboardPage() {
             </div>
             
             <div className="mx-auto max-w-2xl">
+              {showApiKeyWarning && (
+                  <Alert variant="destructive" className="mb-4 bg-yellow-50 border-yellow-300 text-yellow-800 [&>svg]:text-yellow-600">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Missing API Key</AlertTitle>
+                      <AlertDescription>
+                          The Google Maps API key is not configured. The app is currently using mock data. For real route data, please add your key to the GOOGLE_MAPS_API_KEY environment variable.
+                      </AlertDescription>
+                  </Alert>
+              )}
               <RouteFinderForm onSubmit={handleSearch} loading={loading} />
             </div>
 
