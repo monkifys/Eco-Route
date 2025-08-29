@@ -96,13 +96,13 @@ function getMockRoutes(start: string, end: string): Route[] {
 
 
 function generateRoutes(
-    routesFromApi: { summary?: string, name?: string, legs: any[] } | any[],
+    routesFromApi: any[],
     start: string,
     end: string
 ): Route[] {
     return routesFromApi.map((gmapRoute, i) => {
-        const distanceKm = gmapRoute.legs ? gmapRoute.legs[0].distance.value / 1000 : gmapRoute.distance;
-        const durationTrafficSec = gmapRoute.legs ? gmapRoute.legs[0].duration.value : gmapRoute.durationTrafficSec;
+        const distanceKm = (gmapRoute.legs && gmapRoute.legs.length > 0) ? gmapRoute.legs[0].distance.value / 1000 : gmapRoute.distance;
+        const durationTrafficSec = (gmapRoute.legs && gmapRoute.legs.length > 0) ? gmapRoute.legs[0].duration.value : gmapRoute.durationTrafficSec;
         
         const durationFreeFlowSec = durationTrafficSec / (1.2 + Math.random() * 0.8);
         const congestionRatio = Math.max(1, durationTrafficSec / durationFreeFlowSec);
@@ -157,7 +157,7 @@ export async function findGreenerRoutes(
     const response = await fetch(url);
     const data = await response.json();
 
-    if (data.status !== 'OK') {
+    if (data.status !== 'OK' || !data.routes || data.routes.length === 0) {
         throw new Error(`Failed to fetch routes from Google Maps: ${data.error_message || data.status}`);
     }
 
