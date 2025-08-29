@@ -28,23 +28,41 @@ export interface RouteResult {
   suggestion: SuggestGreenerRouteOutput;
 }
 
+// Based on the Java prototype
 const EMISSION_FACTORS = {
-  twoWheelers: 50, // g CO2/km
+  twoWheelers: 40, // g CO2/km
   fourWheelers: 120, // g CO2/km
   buses: 820, // g CO2/km
   trucks: 1000, // g CO2/km
 };
 
+const VEHICLE_MIX = {
+  twoWheelers: 0.5,
+  fourWheelers: 0.35,
+  buses: 0.1,
+  trucks: 0.05,
+};
+
+const BASE_FLOW = 3000; // vehicles per hour for urban arterial
+
 function calculateEmissions(distance: number, vehicles: VehicleCounts): number {
+  // The emissions are now calculated per hour and then scaled for the day, similar to the prototype.
   const twoWheelerEmissions = vehicles.twoWheelers * distance * EMISSION_FACTORS.twoWheelers;
   const fourWheelerEmissions = vehicles.fourWheelers * distance * EMISSION_FACTORS.fourWheelers;
   const busEmissions = vehicles.buses * distance * EMISSION_FACTORS.buses;
   const truckEmissions = vehicles.trucks * distance * EMISSION_FACTORS.trucks;
 
-  return twoWheelerEmissions + fourWheelerEmissions + busEmissions + truckEmissions;
+  const totalPerHour = twoWheelerEmissions + fourWheelerEmissions + busEmissions + truckEmissions;
+  
+  const PEAK_HOURS = 4;
+  const OFFPEAK_HOURS = 20;
+  const OFFPEAK_MULTIPLIER = 0.5;
+
+  const totalDay = (PEAK_HOURS * totalPerHour) + (OFFPEAK_HOURS * OFFPEAK_MULTIPLIER * totalPerHour);
+  
+  return totalDay;
 }
 
-const random = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
 export async function findGreenerRoutes(
   values: z.infer<typeof formSchema>
@@ -59,19 +77,25 @@ export async function findGreenerRoutes(
 
   const { start, end } = validatedFields.data;
 
+  // Using routes inspired by the Java prototype
   const mockRoutesData = [
-    { routeId: 'route-1', name: `Expressway Route`, distance: random(15, 25) },
-    { routeId: 'route-2', name: `City Center Route`, distance: random(10, 14) },
-    { routeId: 'route-3', name: `Scenic Bypass`, distance: random(26, 35) },
+    { routeId: 'route-1', name: `Expressway Route`, distance: 15, durationFree: 20, durationTraffic: 35 },
+    { routeId: 'route-2', name: `City Center Route`, distance: 10, durationFree: 25, durationTraffic: 45 },
+    { routeId: 'route-3', name: `Scenic Bypass`, distance: 22, durationFree: 28, durationTraffic: 40 },
   ];
 
   const routesWithEmissions = mockRoutesData.map(route => {
+    const congestionRatio = route.durationTraffic / route.durationFree;
+    let vehicleFlowHr = BASE_FLOW / congestionRatio;
+    vehicleFlowHr = Math.max(200, Math.min(6000, vehicleFlowHr)); // Clamp flow
+
     const vehicleCounts: VehicleCounts = {
-      twoWheelers: random(200, 1500),
-      fourWheelers: random(500, 2500),
-      buses: random(50, 200),
-      trucks: random(30, 150),
+      twoWheelers: Math.round(vehicleFlowHr * VEHICLE_MIX.twoWheelers),
+      fourWheelers: Math.round(vehicleFlowHr * VEHICLE_MIX.fourWheelers),
+      buses: Math.round(vehicleFlowHr * VEHICLE_MIX.buses),
+      trucks: Math.round(vehicleFlowHr * VEHICLE_MIX.trucks),
     };
+    
     const co2Emissions = calculateEmissions(route.distance, vehicleCounts);
 
     return {
