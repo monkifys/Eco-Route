@@ -2,6 +2,7 @@
 
 import { suggestGreenerRoute, type SuggestGreenerRouteInput, type SuggestGreenerRouteOutput } from '@/ai/flows/suggest-greener-route';
 import { z } from 'zod';
+import { Client, TravelMode } from "@googlemaps/google-maps-services-js";
 
 const formSchema = z.object({
   start: z.string().min(3, 'Start location must be at least 3 characters'),
@@ -78,35 +79,8 @@ function calculateEmissions(distance: number, vehicles: VehicleCounts): Emission
   };
 }
 
-// Simple hash function to create a pseudo-random number from a string
-function simpleHash(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-        const char = str.charCodeAt(i);
-        hash = (hash << 5) - hash + char;
-        hash |= 0; // Convert to 32bit integer
-    }
-    return Math.abs(hash);
-}
 
-const landmarkTypes = ["Bridge", "Flyover", "Bypass", "Expressway", "Highway", "Main Rd", "Connector"];
-const areaSuffixes = ["Nagar", "Pally", "Ganj", "Abad", "Pur"];
-
-function generateRouteName(start: string, end: string, seed: number): string {
-    const startWord = start.split(" ")[0];
-    const endWord = end.split(" ")[0];
-    const type = landmarkTypes[seed % landmarkTypes.length];
-    
-    const randomChoice = seed % 4;
-
-    switch(randomChoice) {
-        case 0: return `via ${startWord} ${areaSuffixes[(seed + 1) % areaSuffixes.length]}`;
-        case 1: return `${endWord} ${type}`;
-        case 2: return `${startWord}-${endWord} Link Road`;
-        default: return `Scenic ${type} to ${endWord}`;
-    }
-}
-
+const mapsClient = new Client({});
 
 export async function findGreenerRoutes(
   values: z.infer<typeof formSchema>
@@ -116,35 +90,38 @@ export async function findGreenerRoutes(
   if (!validatedFields.success) {
     throw new Error('Invalid input');
   }
-  
-  await new Promise(resolve => setTimeout(resolve, 1500));
 
   const { start, end } = validatedFields.data;
+  
+  if (!process.env.GOOGLE_MAPS_API_KEY) {
+      throw new Error("Google Maps API key is not configured. Please set the GOOGLE_MAPS_API_KEY environment variable.");
+  }
 
-  // Generate dynamic but deterministic routes based on start/end locations
-  const seed = simpleHash(`${start}-${end}`);
-  const baseDistance = 10 + (seed % 15); // Base distance between 10km and 25km
-
-  const mockRoutesData = Array.from({ length: 3 }, (_, i) => {
-    const routeSeed = simpleHash(`${start}-${end}-${i}`);
-    const distance = baseDistance + (routeSeed % 10) - 5; // Vary distance by +/- 5km
-    const durationFree = distance * 2; // ~30km/h free flow
-    const trafficMultiplier = 1.2 + ((routeSeed % 10) / 10); // 1.2x to 2.2x traffic duration
-    const durationTraffic = durationFree * trafficMultiplier;
-    
-    return { 
-      routeId: `route-${i + 1}`, 
-      name: generateRouteName(start, end, routeSeed),
-      distance: Math.max(5, Math.round(distance)), // Ensure min distance
-      durationFree: Math.round(durationFree), 
-      durationTraffic: Math.round(durationTraffic),
-      googleMapsUrl: `https://www.google.com/maps/dir/${encodeURIComponent(start)}/${encodeURIComponent(end)}`
-    };
+  const directionsResponse = await mapsClient.directions({
+      params: {
+          origin: start,
+          destination: end,
+          mode: TravelMode.driving,
+          alternatives: true,
+          key: process.env.GOOGLE_MAPS_API_KEY,
+      }
   });
 
+  if (directionsResponse.data.status !== 'OK') {
+      throw new Error(`Failed to fetch routes from Google Maps: ${directionsResponse.data.error_message || directionsResponse.data.status}`);
+  }
 
-  const routesWithEmissions = mockRoutesData.map(route => {
-    const congestionRatio = route.durationTraffic / route.durationFree;
+  const routesFromApi = directionsResponse.data.routes;
+
+  const routesWithEmissions = routesFromApi.map((gmapRoute, i) => {
+    const distanceKm = gmapRoute.legs[0].distance.value / 1000;
+    const durationTrafficSec = gmapRoute.legs[0].duration.value;
+    
+    // Estimate free-flow duration. A simple heuristic: assume traffic adds 20-100% to travel time.
+    // A more complex model could use historical data. Here we assume traffic adds at least 20%.
+    const durationFreeFlowSec = durationTrafficSec / 1.2; 
+    
+    const congestionRatio = durationTrafficSec / durationFreeFlowSec;
     let vehicleFlowHr = BASE_FLOW / congestionRatio;
     vehicleFlowHr = Math.max(200, Math.min(6000, vehicleFlowHr)); // Clamp flow
 
@@ -155,15 +132,19 @@ export async function findGreenerRoutes(
       trucks: Math.round(vehicleFlowHr * VEHICLE_MIX.trucks),
     };
     
-    const emissionBreakdown = calculateEmissions(route.distance, vehicleCounts);
+    const emissionBreakdown = calculateEmissions(distanceKm, vehicleCounts);
 
     return {
-      ...route,
+      routeId: `route-${i}`,
+      name: gmapRoute.summary || `Route ${i + 1}`,
+      distance: Math.round(distanceKm),
       vehicleCounts,
       co2Emissions: emissionBreakdown.total,
       emissionBreakdown,
+      googleMapsUrl: `https://www.google.com/maps/dir/${encodeURIComponent(start)}/${encodeURIComponent(end)}`
     };
   });
+
 
   const aiInput: SuggestGreenerRouteInput = {
     routes: routesWithEmissions.map(r => ({
