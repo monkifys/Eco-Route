@@ -7,6 +7,8 @@ import {
 } from '@/ai/flows/suggest-greener-route';
 import { z } from 'zod';
 import { Client, TravelMode } from '@googlemaps/google-maps-services-js';
+import { getSecret } from 'genkit/secrets';
+
 
 const formSchema = z.object({
   start: z.string().min(3, 'Start location must be at least 3 characters'),
@@ -145,8 +147,9 @@ export async function findGreenerRoutes(
 
   let routesWithEmissions: Route[];
   let usingMockData = false;
+  const googleMapsApiKey = getSecret('GOOGLE_MAPS_API_KEY');
 
-  if (!process.env.GOOGLE_MAPS_API_KEY) {
+  if (!googleMapsApiKey) {
     console.warn("Google Maps API key is not configured. Falling back to mock data.");
     routesWithEmissions = getMockRoutes(start, end);
     usingMockData = true;
@@ -158,7 +161,7 @@ export async function findGreenerRoutes(
                 destination: end,
                 mode: TravelMode.driving,
                 alternatives: true,
-                key: process.env.GOOGLE_MAPS_API_KEY,
+                key: googleMapsApiKey,
             },
         });
 
