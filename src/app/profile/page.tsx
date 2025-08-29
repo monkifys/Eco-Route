@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -6,6 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { Edit, User, Mail, Shield, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 
 // This is mock data. In a real application, you'd fetch this from your backend.
 const userData = {
@@ -15,6 +19,28 @@ const userData = {
 };
 
 export default function ProfilePage() {
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    // This is a simple mock auth check. In a real app, you'd verify a token.
+    const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    if (!loggedIn) {
+      router.push('/');
+    } else {
+      setIsAuthenticated(true);
+    }
+  }, [router]);
+
+  if (!isAuthenticated) {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+            <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+        </div>
+    );
+  }
+
+
   return (
     <div className="min-h-screen bg-muted/20">
       <div className="container mx-auto max-w-4xl py-16 px-4">
@@ -30,7 +56,7 @@ export default function ProfilePage() {
           <CardHeader className="bg-muted/30 p-8">
             <div className="flex items-center gap-6">
               <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
-                <AvatarImage src={userData.avatarUrl} alt={userData.name} />
+                <AvatarImage src={userData.avatarUrl} alt={userData.name} data-ai-hint="profile avatar" />
                 <AvatarFallback>{userData.name.charAt(0)}</AvatarFallback>
               </Avatar>
               <div>
