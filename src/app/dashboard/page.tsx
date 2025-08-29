@@ -37,6 +37,7 @@ export default function DashboardPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const { toast } = useToast();
   const [showApiKeyWarning, setShowApiKeyWarning] = useState(false);
+  const [showGeminiKeyWarning, setShowGeminiKeyWarning] = useState(false);
 
 
   useEffect(() => {
@@ -58,10 +59,14 @@ export default function DashboardPage() {
     setLoading(true);
     setResults(null);
     setShowApiKeyWarning(false);
+    setShowGeminiKeyWarning(false);
     try {
       const resultData = await findGreenerRoutes(values);
       if (resultData.usingMockData) {
         setShowApiKeyWarning(true);
+      }
+      if (resultData.usingMockSuggestion) {
+        setShowGeminiKeyWarning(true);
       }
       setResults(resultData);
     } catch (error) {
@@ -130,9 +135,18 @@ export default function DashboardPage() {
               {showApiKeyWarning && (
                   <Alert variant="destructive" className="mb-4 bg-yellow-50 border-yellow-300 text-yellow-800 [&>svg]:text-yellow-600">
                       <AlertTriangle className="h-4 w-4" />
-                      <AlertTitle>Missing API Key</AlertTitle>
+                      <AlertTitle>Missing Google Maps API Key</AlertTitle>
                       <AlertDescription>
-                          The Google Maps API key is not configured. The app is currently using mock data. For real route data, please add your key to the GOOGLE_MAPS_API_KEY environment variable.
+                          The Google Maps API key is not configured. The app is currently using mock route data. For real routes, please add your key to the GOOGLE_MAPS_API_KEY environment variable.
+                      </AlertDescription>
+                  </Alert>
+              )}
+               {showGeminiKeyWarning && (
+                  <Alert variant="destructive" className="mb-4 bg-yellow-50 border-yellow-300 text-yellow-800 [&>svg]:text-yellow-600">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Missing Gemini API Key</AlertTitle>
+                      <AlertDescription>
+                         The Gemini API key is not configured, so route recommendations are based on simple logic (lowest CO₂). For AI-powered recommendations, please add your key to the GEMINI_API_KEY environment variable.
                       </AlertDescription>
                   </Alert>
               )}
