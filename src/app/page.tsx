@@ -1,141 +1,100 @@
+
 'use client';
 
-import { useState } from 'react';
-import { findGreenerRoutes, type RouteResult } from '@/app/actions';
-import { RouteFinderForm } from '@/components/route-finder-form';
-import { RouteResultsDisplay } from '@/components/route-results-display';
-import { LoaderCircle, Moon, Sun, LogIn, UserPlus, User, LogOut } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar';
-import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Mail, Lock } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 
-function ThemeToggle() {
-  const { setTheme, theme } = useTheme()
+const formSchema = z.object({
+  email: z.string().email('Please enter a valid email address.'),
+  password: z.string().min(1, 'Password is required.'),
+});
 
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-    >
-      <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Toggle theme</span>
-    </Button>
-  )
-}
-
-export default function Home() {
-  const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<RouteResult | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false); // Mock auth state
-  const { toast } = useToast();
-
-  const handleSearch = async (values: { start: string; end: string }) => {
-    setLoading(true);
-    setResults(null);
-    try {
-      const resultData = await findGreenerRoutes(values);
-      setResults(resultData);
-    } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "An error occurred",
-        description: error instanceof Error ? error.message : "Please try again later.",
-      });
-    } finally {
-      setLoading(false);
+export default function LoginPage() {
+  const router = useRouter();
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+  
+  const handleSubmit = (values: z.infer<typeof formSchema>) => {
+    // This is where you would handle login logic
+    console.log('Login values:', values);
+    // On successful login, you would typically receive a token and save it.
+    // For this mock, we'll just save a simple flag to localStorage.
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('isLoggedIn', 'true');
     }
+    router.push('/dashboard');
   };
 
   return (
-    <SidebarProvider>
-    <Sidebar>
-      <SidebarHeader>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground font-headline">
-          EcoRoute
-        </h1>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarMenu>
-            {isLoggedIn ? (
-              <>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/profile">
-                      <User />
-                      <span>Profile</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton onClick={() => setIsLoggedIn(false)}>
-                    <LogOut />
-                    <span>Logout</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </>
-            ) : (
-              <>
-                <SidebarMenuItem>
-                   <SidebarMenuButton asChild>
-                    <Link href="/login">
-                      <LogIn />
-                      <span>Login</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/signup">
-                      <UserPlus />
-                      <span>Sign Up</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </>
-            )}
-          </SidebarMenu>
-      </SidebarContent>
-      <div className="p-2">
-         <ThemeToggle />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+      <div className="mx-auto w-full max-w-md">
+         <Card className="shadow-2xl">
+          <CardHeader className="text-center">
+            <CardTitle className="text-3xl font-bold text-primary font-headline">Welcome Back</CardTitle>
+            <CardDescription>Log in to your EcoRoute account</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+                 <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <FormControl>
+                          <Input type="email" placeholder="you@example.com" {...field} className="pl-10" />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Password</FormLabel>
+                       <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <FormControl>
+                          <Input type="password" placeholder="••••••••" {...field} className="pl-10" />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                  {form.formState.isSubmitting ? 'Logging in...' : 'Log In'}
+                </Button>
+              </form>
+            </Form>
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Don&apos;t have an account?{' '}
+              <Link href="/signup" className="font-semibold text-primary hover:underline">
+                Sign up
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
       </div>
-    </Sidebar>
-    <SidebarInset>
-        <main className="container mx-auto px-4 py-8 md:py-16 flex-1">
-            <div className="mx-auto max-w-3xl text-center mb-12">
-              <h1 className="text-4xl font-bold tracking-tight text-primary sm:text-5xl lg:text-6xl font-headline">
-                Find Your Greenest Path
-              </h1>
-              <p className="mt-6 text-lg text-muted-foreground">
-                Enter your journey details to get AI-powered recommendations for the most eco-friendly route, minimizing your carbon footprint.
-              </p>
-            </div>
-            
-            <div className="mx-auto max-w-2xl">
-              <RouteFinderForm onSubmit={handleSearch} loading={loading} />
-            </div>
-
-            {loading && (
-              <div className="mt-16 flex flex-col items-center justify-center gap-4 text-center">
-                <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
-                <p className="text-lg font-medium text-muted-foreground">
-                  Analyzing routes and calculating emissions...
-                </p>
-                <p className="text-sm text-muted-foreground/80">Our AI is finding the best path for you and the planet.</p>
-              </div>
-            )}
-
-            {results && (
-              <div className="mt-12">
-                <RouteResultsDisplay results={results} />
-              </div>
-            )}
-      </main>
-      </SidebarInset>
-    </SidebarProvider>
+    </div>
   );
 }

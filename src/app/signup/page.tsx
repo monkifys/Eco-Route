@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Mail, Lock, User } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -17,6 +19,7 @@ const formSchema = z.object({
 });
 
 export default function SignupPage() {
+  const router = useRouter();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -29,7 +32,11 @@ export default function SignupPage() {
   const handleSubmit = (values: z.infer<typeof formSchema>) => {
     // This is where you would handle signup logic
     console.log('Signup values:', values);
-    alert('Signup functionality is not implemented yet.');
+    // On successful signup, we'll log the user in automatically
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('isLoggedIn', 'true');
+    }
+    router.push('/dashboard');
   };
 
   return (
@@ -98,7 +105,7 @@ export default function SignupPage() {
             </Form>
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link href="/login" className="font-semibold text-primary hover:underline">
+              <Link href="/" className="font-semibold text-primary hover:underline">
                 Log in
               </Link>
             </p>
